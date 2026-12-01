@@ -4,193 +4,444 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PRUMO 3D — Análise de Zona de Queda</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='15,25 85,25 50,80' fill='%23f0961a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800;112,900&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+    :root {
+      --bg: #051a20;
+      --panel: #0a2830;
+      --panel-2: #0d333d;
+      --line: #1b4753;
+      --ink: #f3f5f4;
+      --muted: #8fb0b8;
+      --orange: #f0961a;
+      --ok: #3ddc84;
+      --danger: #ff5a4f;
+      --zone: #38bdf8;
+      --display: "Archivo", system-ui, sans-serif;
+      --body: "IBM Plex Sans", system-ui, sans-serif;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      justify-content: center;
-      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--body);
+      line-height: 1.55;
       min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 56px 56px;
+      background-position: center top;
     }
-    .container {
-      width: 100%;
-      max-width: 760px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 2rem;
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(5,26,32,.2) 0%, var(--bg) 75%);
+      pointer-events: none;
     }
+    :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+    .wrap { position: relative; max-width: 1120px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    /* Cabeçalho */
+    header { display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 0; }
+    .brand { display: flex; align-items: center; gap: .85rem; }
+    .brand svg { height: 46px; width: auto; }
+    .brand b { font-family: var(--display); font-stretch: 112%; font-weight: 900; font-size: 1.7rem; letter-spacing: .01em; }
+    .badge {
+      display: flex; align-items: center; gap: .5rem;
+      font-size: .85rem; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 999px; padding: .35rem .9rem;
+      background: rgba(10,40,48,.7);
+    }
+    .badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(61,220,132,.18); }
+
+    /* Hero com prumo */
+    .hero { display: grid; grid-template-columns: 1fr 150px; gap: 1rem; align-items: start; padding: 2.5rem 0 2rem; }
     h1 {
-      font-size: 1.5rem;
-      margin-bottom: 0.4rem;
-      color: #38bdf8;
+      font-family: var(--display); font-stretch: 112%; font-weight: 900;
+      font-size: clamp(2.3rem, 6vw, 4.4rem); line-height: 1.02; letter-spacing: -.02em;
+      max-width: 14ch;
     }
-    p.sub {
-      color: #94a3b8;
-      font-size: 0.95rem;
-      margin-bottom: 1.5rem;
+    .hero p { margin-top: 1.25rem; color: var(--muted); font-size: 1.1rem; max-width: 52ch; }
+    .plumb { position: relative; height: 230px; justify-self: center; width: 80px; }
+    .plumb .string, .plumb .bob { position: absolute; left: 50%; top: -120px; transform-origin: 50% 0; }
+    .plumb-swing { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% -120px; animation: swing 4.5s cubic-bezier(.2,.6,.3,1) 1 both; }
+    .plumb-swing.busy { animation: swing-loop 1.6s ease-in-out infinite; }
+    .plumb-swing .string { position: absolute; left: 50%; top: -120px; width: 3px; height: 290px; margin-left: -1.5px; background: var(--ink); }
+    .plumb-swing .bob { position: absolute; left: 50%; top: 170px; margin-left: -34px; }
+    .shadow-zone { position: absolute; left: 50%; bottom: -14px; width: 110px; height: 26px; margin-left: -55px; border: 2px solid var(--zone); border-radius: 50%; background: rgba(56,189,248,.18); }
+    @keyframes swing { 0% { transform: rotate(22deg); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(1.5deg); } 100% { transform: rotate(0); } }
+    @keyframes swing-loop { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-10deg); } }
+
+    /* Área principal */
+    main { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; align-items: start; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem; }
+    h2 { font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: 1.15rem; margin-bottom: 1rem; }
+
+    .drop {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .4rem;
+      min-height: 170px; padding: 1.25rem;
+      border: 2px dashed var(--line); border-radius: 10px; background: var(--bg);
+      cursor: pointer; transition: border-color .2s, background .2s;
     }
-    .upload-box {
-      border: 2px dashed #475569;
-      border-radius: 8px;
-      padding: 1.5rem;
-      text-align: center;
-      margin-bottom: 1rem;
-      background: #0f172a;
+    .drop:hover, .drop.over { border-color: var(--orange); background: #08222a; }
+    .drop svg { width: 38px; height: 38px; color: var(--orange); }
+    .drop strong { font-weight: 600; }
+    .drop span { color: var(--muted); font-size: .9rem; }
+    .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .file { display: none; margin-top: 1rem; padding: .75rem 1rem; border-radius: 10px; background: var(--panel-2); font-size: .9rem; }
+    .file b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file small { color: var(--muted); }
+    .file.aviso small { color: var(--orange); }
+
+    button.go {
+      margin-top: 1rem; width: 100%; padding: 1rem; border: none; border-radius: 10px;
+      background: var(--orange); color: #1a1000;
+      font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: 1rem;
+      cursor: pointer; transition: transform .15s, background .2s;
     }
-    input[type="file"] {
-      color: #cbd5e1;
-      font-size: 0.95rem;
-    }
-    button {
-      width: 100%;
-      padding: 0.85rem;
-      border: none;
-      border-radius: 8px;
-      background: #0284c7;
-      color: #fff;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    button:hover:not(:disabled) {
-      background: #0369a1;
-    }
-    button:disabled {
-      background: #475569;
-      cursor: not-allowed;
-    }
-    .status {
-      margin-top: 1rem;
-      padding: 0.85rem;
-      border-radius: 8px;
-      background: #0f172a;
-      color: #fbbf24;
-      font-size: 0.9rem;
-      display: none;
-      text-align: center;
-    }
-    .status.erro {
-      color: #f87171;
-    }
-    .resultado {
-      margin-top: 1.5rem;
-      display: none;
-    }
-    video {
-      width: 100%;
-      border-radius: 8px;
-      background: #000;
-      border: 1px solid #334155;
-    }
+    button.go:hover:not(:disabled) { background: #ffab3c; transform: translateY(-2px); }
+    button.go:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+
+    /* Progresso */
+    .status { display: none; margin-top: 1.25rem; }
+    .bar { height: 6px; border-radius: 6px; background: var(--bg); overflow: hidden; }
+    .bar div { height: 100%; width: 0; background: var(--orange); transition: width .3s; }
+    .bar.indef div { width: 40%; animation: slide 1.2s ease-in-out infinite; }
+    @keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+    .steps { list-style: none; margin-top: 1rem; display: grid; gap: .55rem; font-size: .92rem; color: var(--muted); }
+    .steps li { display: flex; align-items: center; gap: .6rem; }
+    .steps li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+    .steps li.on { color: var(--ink); }
+    .steps li.on::before { border-color: var(--orange); background: var(--orange); box-shadow: 0 0 0 4px rgba(240,150,26,.2); }
+    .steps li.done { color: var(--ink); }
+    .steps li.done::before { border-color: var(--ok); background: var(--ok); }
+    .timer { margin-top: .9rem; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .erro { margin-top: 1rem; padding: .9rem 1rem; border-radius: 10px; border: 1px solid var(--danger); background: rgba(255,90,79,.1); color: #ffb3ad; font-size: .92rem; display: none; }
+
+    /* Palco de vídeo */
+    .stage { min-height: 420px; }
+    .empty { display: grid; place-items: center; text-align: center; min-height: 340px; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 2rem; }
+    .empty svg { width: 54px; height: 54px; margin: 0 auto .75rem; color: var(--line); }
+    .tabs { display: inline-flex; gap: .25rem; padding: .25rem; border-radius: 10px; background: var(--bg); margin-bottom: 1rem; }
+    .tabs button { padding: .5rem 1rem; border: none; border-radius: 8px; background: transparent; color: var(--muted); font: 500 .9rem var(--body); cursor: pointer; }
+    .tabs button[aria-selected="true"] { background: var(--panel-2); color: var(--ink); }
+    video { width: 100%; display: none; border-radius: 10px; background: #000; border: 1px solid var(--line); max-height: 62vh; }
+    video.show { display: block; }
+    .actions { display: none; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; align-items: center; justify-content: space-between; }
     .btn-download {
-      display: inline-block;
-      margin-top: 0.85rem;
-      padding: 0.75rem 1.25rem;
-      background: #16a34a;
-      color: #fff;
-      text-decoration: none;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.95rem;
+      display: inline-flex; align-items: center; gap: .6rem; padding: .8rem 1.3rem;
+      background: var(--ok); color: #04210f; text-decoration: none; border-radius: 10px;
+      font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: .95rem;
+      transition: transform .15s;
     }
-    .btn-download:hover {
-      background: #15803d;
+    .btn-download:hover { transform: translateY(-2px); }
+    .legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+    .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+
+    @media (max-width: 880px) {
+      main { grid-template-columns: 1fr; }
+      .hero { grid-template-columns: 1fr; }
+      .plumb { display: none; }
+      .badge { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>PRUMO 3D — Monitoramento de Cargas Suspensas</h1>
-    <p class="sub">Envie um vídeo curto (até 15s) para projeção espacial 3D e detecção de zona de risco.</p>
+  <div class="wrap">
 
-    <div class="upload-box">
-      <input type="file" id="videoInput" accept="video/mp4,video/*" />
-    </div>
+    <header>
+      <div class="brand">
+        <!-- Logo PRUMO (vetorial, sem arquivo externo) -->
+        <svg viewBox="170 100 300 320" role="img" aria-label="Logo PRUMO">
+          <rect x="308" y="108" width="24" height="106" fill="#f3f5f4"/>
+          <polygon points="240,212 400,212 320,334" fill="#f0961a"/>
+          <polygon points="214,350 424,350 456,402 184,402" fill="none" stroke="#f3f5f4" stroke-width="12" stroke-linejoin="miter"/>
+        </svg>
+        <b>PRUMO</b>
+      </div>
+      <div class="badge"><i></i> Processamento em GPU</div>
+    </header>
 
-    <button id="btnEnviar" onclick="processarVideo()">Analisar Vídeo na GPU</button>
+    <section class="hero">
+      <div>
+        <h1>Veja onde a carga pode cair.</h1>
+        <p>Envie um vídeo de até 15 segundos da obra. O PRUMO projeta a carga suspensa em 3D, marca a zona de queda e identifica quem está dentro ou fora do risco.</p>
+      </div>
+      <div class="plumb" aria-hidden="true">
+        <div class="plumb-swing" id="plumbSwing">
+          <div class="string"></div>
+          <svg class="bob" width="68" height="70" viewBox="0 0 68 70"><polygon points="2,2 66,2 34,68" fill="#f0961a"/></svg>
+        </div>
+        <div class="shadow-zone"></div>
+      </div>
+    </section>
 
-    <div id="statusBox" class="status"></div>
+    <main>
+      <!-- Entrada -->
+      <section class="card" aria-label="Enviar vídeo">
+        <h2>1. Envie o vídeo</h2>
 
-    <div id="resultadoBox" class="resultado">
-      <video id="videoPlayer" controls autoplay muted></video>
-      <a id="downloadLink" class="btn-download" download="resultado_zona_queda_3d.mp4">
-        Baixar Vídeo Processado (.mp4)
-      </a>
-    </div>
+        <label class="drop" id="dropArea">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <strong>Arraste o vídeo aqui</strong>
+          <span>ou clique para escolher um arquivo MP4</span>
+          <input type="file" id="videoInput" accept="video/mp4,video/*" />
+        </label>
+
+        <div class="file" id="fileInfo"><b id="fileName"></b><small id="fileMeta"></small></div>
+
+        <button class="go" id="btnEnviar" onclick="processarVideo()">Analisar vídeo na GPU</button>
+
+        <div class="status" id="statusBox" aria-live="polite">
+          <div class="bar" id="bar"><div id="barFill"></div></div>
+          <ul class="steps">
+            <li id="s1">Enviando o vídeo</li>
+            <li id="s2">Detectando pessoas e carga na GPU</li>
+            <li id="s3">Projetando a zona de queda em 3D</li>
+            <li id="s4">Montando o vídeo final</li>
+          </ul>
+          <div class="timer" id="timer">0s</div>
+        </div>
+        <div class="erro" id="erroBox" role="alert"></div>
+      </section>
+
+      <!-- Resultado -->
+      <section class="card stage" aria-label="Resultado">
+        <h2>2. Veja o resultado</h2>
+
+        <div class="empty" id="emptyState">
+          <div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>
+            O vídeo analisado aparece aqui.
+          </div>
+        </div>
+
+        <div id="resultadoBox" style="display:none">
+          <div class="tabs" role="tablist">
+            <button role="tab" id="tabResult" aria-selected="true" onclick="trocarAba('result')">Processado</button>
+            <button role="tab" id="tabOrig" aria-selected="false" onclick="trocarAba('orig')">Original</button>
+          </div>
+          <video id="videoPlayer" class="show" controls autoplay muted loop playsinline></video>
+          <video id="videoOriginal" controls muted loop playsinline></video>
+
+          <div class="actions" id="actions" style="display:flex">
+            <a id="downloadLink" class="btn-download" download="resultado_zona_queda_3d.mp4">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+              Baixar vídeo processado (.mp4)
+            </a>
+            <div class="legend">
+              <span><i style="background:var(--ok)"></i>Pessoa fora do risco</span>
+              <span><i style="background:var(--danger)"></i>Carga</span>
+              <span><i style="background:var(--zone)"></i>Zona de queda</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>PRUMO 3D · Monitoramento de cargas suspensas</span>
+      <span>Seus vídeos são usados apenas para gerar a análise.</span>
+    </footer>
   </div>
 
   <script>
     // Substitua pela URL exata gerada pelo `modal deploy app.py`
     const MODAL_API_URL = "https://alancjdias--prumo-3d-api-prumo3ddetector-serve.us-east.modal.run/process-video";
+    const LIMITE_SEGUNDOS = 15;
 
     let urlAnterior = null;
+    let urlOriginal = null;
+    let timerId = null;
+    let duracaoVideo = null;
 
-    async function processarVideo() {
-      const input = document.getElementById("videoInput");
-      const btn = document.getElementById("btnEnviar");
-      const statusBox = document.getElementById("statusBox");
-      const resultadoBox = document.getElementById("resultadoBox");
-      const videoPlayer = document.getElementById("videoPlayer");
-      const downloadLink = document.getElementById("downloadLink");
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------- Seleção de arquivo + arrastar e soltar ---------- */
+    const drop = $("dropArea");
+    const input = $("videoInput");
+
+    ["dragenter", "dragover"].forEach((ev) =>
+      drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) =>
+      drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => {
+      if (e.dataTransfer.files.length) {
+        input.files = e.dataTransfer.files;
+        mostrarArquivo();
+      }
+    });
+    input.addEventListener("change", mostrarArquivo);
+
+    function mostrarArquivo() {
+      const arquivo = input.files[0];
+      const info = $("fileInfo");
+      if (!arquivo) { info.style.display = "none"; return; }
+
+      const mb = (arquivo.size / 1048576).toFixed(1);
+      $("fileName").textContent = arquivo.name;
+      $("fileMeta").textContent = `${mb} MB · lendo duração...`;
+      info.className = "file";
+      info.style.display = "block";
+      duracaoVideo = null;
+
+      // Lê a duração para avisar se passar do limite
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.onloadedmetadata = () => {
+        duracaoVideo = v.duration;
+        const seg = Math.round(v.duration);
+        if (v.duration > LIMITE_SEGUNDOS + 0.5) {
+          info.classList.add("aviso");
+          $("fileMeta").textContent = `${mb} MB · ${seg}s — acima do limite de ${LIMITE_SEGUNDOS}s, pode demorar mais`;
+        } else {
+          $("fileMeta").textContent = `${mb} MB · ${seg}s`;
+        }
+        URL.revokeObjectURL(v.src);
+      };
+      v.onerror = () => { $("fileMeta").textContent = `${mb} MB`; };
+      v.src = URL.createObjectURL(arquivo);
+    }
+
+    /* ---------- Interface de progresso ---------- */
+    function etapa(n) {
+      for (let i = 1; i <= 4; i++) {
+        const li = $("s" + i);
+        li.className = i < n ? "done" : i === n ? "on" : "";
+      }
+    }
+
+    function iniciarTimer() {
+      const t0 = Date.now();
+      $("timer").textContent = "0s";
+      timerId = setInterval(() => {
+        $("timer").textContent = `${Math.floor((Date.now() - t0) / 1000)}s`;
+      }, 500);
+    }
+
+    function pararTimer() { clearInterval(timerId); }
+
+    function trocarAba(qual) {
+      const resultado = qual === "result";
+      $("videoPlayer").classList.toggle("show", resultado);
+      $("videoOriginal").classList.toggle("show", !resultado);
+      $("tabResult").setAttribute("aria-selected", resultado);
+      $("tabOrig").setAttribute("aria-selected", !resultado);
+      (resultado ? $("videoPlayer") : $("videoOriginal")).play().catch(() => {});
+      (resultado ? $("videoOriginal") : $("videoPlayer")).pause();
+    }
+
+    /* ---------- Envio do vídeo e recebimento do vídeo processado ---------- */
+    function processarVideo() {
+      const btn = $("btnEnviar");
+      const statusBox = $("statusBox");
+      const erroBox = $("erroBox");
+      const bar = $("bar");
+      const barFill = $("barFill");
+      const plumb = $("plumbSwing");
 
       const arquivo = input.files[0];
       if (!arquivo) {
-        alert("Selecione um arquivo de vídeo primeiro.");
+        erroBox.textContent = "Selecione um arquivo de vídeo primeiro.";
+        erroBox.style.display = "block";
         return;
       }
 
-      // Prepara estado visual de carregamento
+      // Estado visual de carregamento
       btn.disabled = true;
-      resultadoBox.style.display = "none";
-      statusBox.className = "status";
+      btn.textContent = "Analisando...";
+      erroBox.style.display = "none";
       statusBox.style.display = "block";
-      statusBox.textContent = "Enviando vídeo e processando frames na GPU T4... (aguarde ~10s)";
+      bar.classList.remove("indef");
+      barFill.style.width = "0";
+      etapa(1);
+      iniciarTimer();
+      plumb.classList.add("busy");
 
       const formData = new FormData();
       formData.append("file", arquivo); // O nome "file" deve bater com `file: UploadFile` no FastAPI
 
-      try {
-        const response = await fetch(MODAL_API_URL, {
-          method: "POST",
-          body: formData
-        });
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", MODAL_API_URL);
+      xhr.responseType = "blob";
 
-        if (!response.ok) {
-          throw new Error(`Falha na API (Status ${response.status})`);
+      // Progresso real do envio
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) barFill.style.width = `${Math.round((e.loaded / e.total) * 100)}%`;
+      };
+
+      // Envio concluído: a GPU está trabalhando
+      let temposEtapas = [];
+      xhr.upload.onload = () => {
+        bar.classList.add("indef");
+        etapa(2);
+        temposEtapas = [
+          setTimeout(() => etapa(3), 4000),
+          setTimeout(() => etapa(4), 8000)
+        ];
+      };
+
+      const finalizar = () => {
+        temposEtapas.forEach(clearTimeout);
+        pararTimer();
+        plumb.classList.remove("busy");
+        btn.disabled = false;
+        btn.textContent = "Analisar vídeo na GPU";
+        bar.classList.remove("indef");
+      };
+
+      xhr.onload = () => {
+        finalizar();
+        if (xhr.status < 200 || xhr.status >= 300) {
+          erroBox.textContent = `Não foi possível processar o vídeo (erro ${xhr.status}). Tente novamente em instantes.`;
+          erroBox.style.display = "block";
+          statusBox.style.display = "none";
+          return;
         }
 
         // Converte a resposta binária (FileResponse) em um Blob MP4
-        const videoBlob = await response.blob();
+        const videoBlob = xhr.response;
 
-        // Libera memória de vídeo anterior, se houver
-        if (urlAnterior) {
-          URL.revokeObjectURL(urlAnterior);
-        }
+        // Libera memória de vídeos anteriores, se houver
+        if (urlAnterior) URL.revokeObjectURL(urlAnterior);
+        if (urlOriginal) URL.revokeObjectURL(urlOriginal);
 
-        const videoUrl = URL.createObjectURL(videoBlob);
-        urlAnterior = videoUrl;
+        urlAnterior = URL.createObjectURL(videoBlob);
+        urlOriginal = URL.createObjectURL(arquivo);
 
-        // Injeta no player e no botão de download
-        videoPlayer.src = videoUrl;
-        downloadLink.href = videoUrl;
+        // Injeta nos players e no botão de download
+        $("videoPlayer").src = urlAnterior;
+        $("videoOriginal").src = urlOriginal;
+        $("downloadLink").href = urlAnterior;
 
         statusBox.style.display = "none";
-        resultadoBox.style.display = "block";
-      } catch (erro) {
-        statusBox.className = "status erro";
-        statusBox.textContent = `Erro ao processar vídeo: ${erro.message}`;
-      } finally {
-        btn.disabled = false;
-      }
+        $("emptyState").style.display = "none";
+        $("resultadoBox").style.display = "block";
+        trocarAba("result");
+        $("resultadoBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+
+      xhr.onerror = () => {
+        finalizar();
+        statusBox.style.display = "none";
+        erroBox.textContent = "Erro de conexão com o servidor. Verifique sua internet e tente de novo.";
+        erroBox.style.display = "block";
+      };
+
+      xhr.send(formData);
     }
   </script>
 </body>
