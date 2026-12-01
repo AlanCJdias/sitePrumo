@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRUMO 3D — Análise de Zona de Queda</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 0.4rem;
+      color: #38bdf8;
+    }
+    p.sub {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+    .upload-box {
+      border: 2px dashed #475569;
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+      background: #0f172a;
+    }
+    input[type="file"] {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+    button {
+      width: 100%;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) {
+      background: #0369a1;
+    }
+    button:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 1rem;
+      padding: 0.85rem;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #fbbf24;
+      font-size: 0.9rem;
+      display: none;
+      text-align: center;
+    }
+    .status.erro {
+      color: #f87171;
+    }
+    .resultado {
+      margin-top: 1.5rem;
+      display: none;
+    }
+    video {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+      border: 1px solid #334155;
+    }
+    .btn-download {
+      display: inline-block;
+      margin-top: 0.85rem;
+      padding: 0.75rem 1.25rem;
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn-download:hover {
+      background: #15803d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PRUMO 3D — Monitoramento de Cargas Suspensas</h1>
+    <p class="sub">Envie um vídeo curto (até 15s) para projeção espacial 3D e detecção de zona de risco.</p>
+
+    <div class="upload-box">
+      <input type="file" id="videoInput" accept="video/mp4,video/*" />
+    </div>
+
+    <button id="btnEnviar" onclick="processarVideo()">Analisar Vídeo na GPU</button>
+
+    <div id="statusBox" class="status"></div>
+
+    <div id="resultadoBox" class="resultado">
+      <video id="videoPlayer" controls autoplay muted></video>
+      <a id="downloadLink" class="btn-download" download="resultado_zona_queda_3d.mp4">
+        Baixar Vídeo Processado (.mp4)
+      </a>
+    </div>
+  </div>
+
+  <script>
+    // Substitua pela URL exata gerada pelo `modal deploy app.py`
+    const MODAL_API_URL = "https://alancjdias--prumo-3d-api-prumo3ddetector-serve.us-east.modal.run/process-video";
+
+    let urlAnterior = null;
+
+    async function processarVideo() {
+      const input = document.getElementById("videoInput");
+      const btn = document.getElementById("btnEnviar");
+      const statusBox = document.getElementById("statusBox");
+      const resultadoBox = document.getElementById("resultadoBox");
+      const videoPlayer = document.getElementById("videoPlayer");
+      const downloadLink = document.getElementById("downloadLink");
+
+      const arquivo = input.files[0];
+      if (!arquivo) {
+        alert("Selecione um arquivo de vídeo primeiro.");
+        return;
+      }
+
+      // Prepara estado visual de carregamento
+      btn.disabled = true;
+      resultadoBox.style.display = "none";
+      statusBox.className = "status";
+      statusBox.style.display = "block";
+      statusBox.textContent = "Enviando vídeo e processando frames na GPU T4... (aguarde ~10s)";
+
+      const formData = new FormData();
+      formData.append("file", arquivo); // O nome "file" deve bater com `file: UploadFile` no FastAPI
+
+      try {
+        const response = await fetch(MODAL_API_URL, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          throw new Error(`Falha na API (Status ${response.status})`);
+        }
+
+        // Converte a resposta binária (FileResponse) em um Blob MP4
+        const videoBlob = await response.blob();
+
+        // Libera memória de vídeo anterior, se houver
+        if (urlAnterior) {
+          URL.revokeObjectURL(urlAnterior);
+        }
+
+        const videoUrl = URL.createObjectURL(videoBlob);
+        urlAnterior = videoUrl;
+
+        // Injeta no player e no botão de download
+        videoPlayer.src = videoUrl;
+        downloadLink.href = videoUrl;
+
+        statusBox.style.display = "none";
+        resultadoBox.style.display = "block";
+      } catch (erro) {
+        statusBox.className = "status erro";
+        statusBox.textContent = `Erro ao processar vídeo: ${erro.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
