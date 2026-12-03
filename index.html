@@ -61,6 +61,17 @@
     }
     .badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(61,220,132,.18); }
  
+    .head-right { display: flex; align-items: center; gap: .75rem; }
+    .insta {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .4rem 1rem; border-radius: 999px; text-decoration: none;
+      font-size: .85rem; font-weight: 600; color: var(--ink);
+      border: 1px solid var(--line); background: rgba(10,40,48,.7);
+      transition: border-color .2s, color .2s, transform .15s;
+    }
+    .insta svg { width: 18px; height: 18px; }
+    .insta:hover { border-color: var(--orange); color: var(--orange); transform: translateY(-1px); }
+ 
     /* Hero com prumo */
     .hero { display: grid; grid-template-columns: 1fr 150px; gap: 1rem; align-items: start; padding: 2.5rem 0 2rem; }
     h1 {
@@ -208,7 +219,14 @@
         </svg>
         <b>PRUMO</b>
       </div>
-      <div class="badge"><i></i> Processamento em GPU</div>
+      <div class="head-right">
+        <div class="badge"><i></i> Processamento em GPU</div>
+        <!-- ALTERE APENAS O LINK ABAIXO (href) para o Instagram da empresa -->
+        <a class="insta" href="https://www.instagram.com/fourtrann/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>
+          Instagram
+        </a>
+      </div>
     </header>
  
     <section class="hero">
@@ -319,23 +337,23 @@
       <p>Baixe um dos vídeos abaixo e envie no passo 1 para ver o PRUMO em ação.</p>
       <div class="sample-grid">
         <!-- Para trocar um arquivo, basta alterar o nome em href. Os vídeos ficam na pasta "exemplos". -->
-        <a class="sample" href="exemplos/video1.mp4" download>
+        <a class="sample" href="exemplos/exemplo-1.mp4" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
           <b>Exemplo 1</b><small>MP4</small>
         </a>
-        <a class="sample" href="exemplos/video2.mp4" download>
+        <a class="sample" href="exemplos/exemplo-2.mp4" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
           <b>Exemplo 2</b><small>MP4</small>
         </a>
-        <a class="sample" href="exemplos/video3.mp4" download>
+        <a class="sample" href="exemplos/exemplo-3.mp4" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
           <b>Exemplo 3</b><small>MP4</small>
         </a>
-        <a class="sample" href="exemplos/video4.mp4" download>
+        <a class="sample" href="exemplos/exemplo-4.mp4" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
           <b>Exemplo 4</b><small>MP4</small>
         </a>
-        <a class="sample" href="exemplos/video5.mp4" download>
+        <a class="sample" href="exemplos/exemplo-5.mp4" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
           <b>Exemplo 5</b><small>MP4</small>
         </a>
